@@ -124,7 +124,7 @@ def fit_sn_vs_magnitude(
     sigma_local_e_guess: float,
     a_guess: float = 0.0,
     n_sigma_clip: float = 3.0,
-    n_iterations: int = 2,
+    n_iterations: int = 20,  # 外れ値除去の上限回数。除去する星がなくなれば終了
 ) -> FitResult:
     """
     仕様書7.1節の物理モデルフィット（色項aを含む3パラメータの最尤推定）
