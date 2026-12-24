@@ -106,6 +106,32 @@ class PositionCorrection:
         return flux * self.correction_factor(distance)
 
 
-def fit_position_correction(distance: np.ndarray, ratio: np.ndarray) -> PositionCorrection:
-    slope, intercept = np.polyfit(distance, ratio, 1)
+def fit_position_correction(distance: np.ndarray, ratio: np.ndarray, n_sigma: float = 3.0) -> PositionCorrection:
+    """
+    flux比（小半径/大半径）と画像中心からの距離の直線を、外れ値に強い方法で求める。
+
+    近くの星の混入や背景の誤差で比が大きく外れる星があり、単純な最小二乗では
+    切片が0.5〜2.0のような物理的にありえない値になった（2026-12-24、9/11の
+    9セットで確認）。距離ビンごとの中央値で初期の直線を決め、MADで外れ値を
+    除いてから最小二乗で仕上げる。
+    """
+    distance, ratio = np.asarray(distance, dtype=float), np.asarray(ratio, dtype=float)
+    ok = np.isfinite(distance) & np.isfinite(ratio)
+    d, r = distance[ok], ratio[ok]
+    order = np.argsort(d)
+    chunks = np.array_split(order, max(3, min(8, len(d) // 10)))
+    bin_d = np.array([np.median(d[c]) for c in chunks])
+    bin_r = np.array([np.median(r[c]) for c in chunks])
+    slope, intercept = np.polyfit(bin_d, bin_r, 1)
+    for _ in range(20):
+        res = r - (slope * d + intercept)
+        center = np.median(res)
+        keep = np.abs(res - center) <= n_sigma * 1.4826 * np.median(np.abs(res - center))
+        if keep.sum() < 10:
+            break
+        new = np.polyfit(d[keep], r[keep], 1)
+        done = np.allclose(new, (slope, intercept), rtol=1e-6)
+        slope, intercept = new
+        if done:
+            break
     return PositionCorrection(slope=float(slope), intercept=float(intercept))
