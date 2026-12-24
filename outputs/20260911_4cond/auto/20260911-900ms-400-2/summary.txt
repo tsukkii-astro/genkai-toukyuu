@@ -1,0 +1,20 @@
+fits_file: 20260911-900ms-400-2.fits
+known_condition: False
+aperture_radius_px: 2.0
+effective_gain: 16033.041073727318
+m_zp: 23.878247120769768
+m_zp_err: 0.008506154429227475
+color_term_a: 0.2595677423572178
+color_term_a_err: 0.007634407220068618
+sigma_local_e: 104.86880548398402
+sigma_local_e_err: 0.8399614067606298
+reduced_chi2: 1.002923008058465
+color_ref: 1.1032943725585938
+limiting_mag_sn5: 15.400264701475948
+limiting_mag_sn3: 15.957776837479107
+completeness_50: 15.396170015560212
+completeness_90: 11.326543781974099
+n_fit_used: 7901
+n_fit_total: 8258
+n_catalog: 26415
+warnings: ["[info] IMAGETYP='Flat' であり 'Light' ではありません。SharpCap側のフレーム種別選択切り替え忘れの可能性があるため自動除外はしていません。WCS解: 成功、8σ超の画素数=5089。", '[warning] FORCE_RECALIBRATE: --force-recalibrateが指定されたため、既知の条件が見つかってもルックアップを使わず、フル較正パスを通します（意図的な再検証のためのオプション）。', "[warning] [round1] 実効ゲインの較正手法間で3.0倍以上の不一致があります: {'EGAINSAV x K x STACKCNT': 17346.76863807628, '星間分散法': np.float64(0.16744642233013704)}。視野混雑度等の影響を要確認。", "[warning] [round2] 実効ゲインの較正手法間で3.0倍以上の不一致があります: {'EGAINSAV x K x STACKCNT': 16033.041073727318, '星間分散法': np.float64(0.0001351318734355872)}。視野混雑度等の影響を要確認。", '[warning] 反復2回でもFWHM（変化率12.2%）またはaperture半径（変化率0.0%）が収束していません（暫定閾値10%）。ブートストラップ半径由来の低S/Nバイアスが残っている可能性があるため、診断プロットを確認し、必要ならさらに反復するか手動でレビューしてください。']
