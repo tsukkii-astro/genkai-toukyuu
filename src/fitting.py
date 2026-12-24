@@ -138,16 +138,25 @@ def fit_sn_vs_magnitude(
     idx_fit = valid_index.copy()
     n_total = len(mag_fit)
 
-    popt = np.array([m_zp_guess, a_guess, sigma_local_e_guess], dtype=float)
+    guess = np.array([m_zp_guess, a_guess, sigma_local_e_guess], dtype=float)
+    popt = guess
     fallback_used = False
     fallback_slope = None
 
     for iteration in range(n_iterations + 1):
-        result = minimize(
-            _negative_log_likelihood, popt, args=(mag_fit, color_fit, flux_fit, n_pix, n_bkg),
-            method="L-BFGS-B", bounds=[(0, 50), (-5, 5), (1e-6, None)],
-        )
-        popt = result.x
+        # 外れ値が残る間は局所解（ゼロ点が0になる等）に落ちることがあるため、
+        # 直前の解と、最初の推定値（ノイズだけ変える）を出発点にして、最も尤度の
+        # 高いものを選ぶ
+        starts = [popt] + [guess * np.array([1.0, 1.0, k]) for k in (1.0, 3.0, 10.0, 30.0)]
+        results = [
+            minimize(
+                _negative_log_likelihood, start,
+                args=(mag_fit, color_fit, flux_fit, n_pix, n_bkg),
+                method="L-BFGS-B", bounds=[(0, 50), (-5, 5), (1e-6, None)],
+            )
+            for start in starts
+        ]
+        popt = min(results, key=lambda r: r.fun).x
         residuals = _whitened_residual(popt, mag_fit, color_fit, flux_fit, n_pix, n_bkg)
 
         if iteration < n_iterations:
