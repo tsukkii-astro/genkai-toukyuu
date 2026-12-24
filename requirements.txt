@@ -1,0 +1,7 @@
+# Windows 11 / Python 3.13 で動作を確認した版
+numpy==2.5.2
+scipy==1.18.0
+astropy==8.0.1
+photutils==3.0.0
+astroquery==0.4.11
+matplotlib==3.11.1

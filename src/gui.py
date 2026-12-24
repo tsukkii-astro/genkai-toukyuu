@@ -21,6 +21,7 @@ import json
 import os
 import platform
 import queue
+import subprocess
 import sys
 import threading
 import traceback
@@ -55,7 +56,7 @@ APP_VERSION = "1.1.0"
 
 # 開発担当者の連絡先（GUI利用ガイド・エラーメッセージから共通で参照する）。
 # 呼び出し側で「開発担当者（{DEVELOPER_CONTACT}）」のように括弧を付けて使うため、
-# ここでは括弧なしの「氏名、連絡先」の形式にしている。
+# ここでは括弧なしの「名前、連絡先」の形式にしている。
 DEVELOPER_CONTACT = "tsukkii、GitHubのIssueまたはnoteのコメント"
 
 # 他メンバー向けの簡単な使い方ガイド。exe化時に外部ファイルへの依存を持たせない
@@ -67,12 +68,13 @@ HELP_TEXT = f"""限界等級解析パイプライン 使い方ガイド
 ・「解析対象FITSファイル」欄には、プレートソルブ済み（座標解決済み）の
   FITSファイルを選んでください。ファイル名や保存フォルダに「solved」と
   付いていることが多いです。座標解決前の生データを選ぶと正しく解析できません。
-・「生データフォルダ」欄は任意です。Light/Dark/Flat/Biasが入っている
-  フォルダを指定すると、より詳しいチェック（ホットピクセル検出等）が
-  行われます。分からなければ空欄のままで構いません。
+・「生データフォルダ」欄には、lights/darks/flats/biases が入っている
+  フォルダを指定してください。空欄でも動きますが、明るさの換算と
+  ホットピクセルの確認ができず、結果の信頼性が下がります。
 ・「較正ストア」欄は、基本的に初期値のまま触らないでください。
-・「強制再較正モード」は開発・検証目的の機能です。通常の利用では
-  チェックしないでください（時間が非常にかかります）。
+・「強制再較正モード」は、今はチェックを入れて使ってください。保存済みの
+  較正値（1000ms・Gain 450・15枚）の画像端の補正が疑わしいためです。
+  チェックを入れると、画像ごとに値を求め直します（時間がかかります）。
 
 ■ 2. 結果の数字の読み方
 「解析実行」を押すと数分かかります。完了すると「結果」欄に表示されます。
@@ -103,8 +105,9 @@ HELP_TEXT = f"""限界等級解析パイプライン 使い方ガイド
 おかしいと思ったら、「診断レポートを保存」ボタンを押してください（実行の
 前後を問わずいつでも押せます）。実行ログ全文・入力FITSファイルのヘッダー
 情報（画像データそのものは含みません）・使用した較正ストアの内容・アプリの
-バージョンやOS情報が1つのファイルにまとまります。保存されたファイルを
-開発担当者にメール等で送ってください（自動送信はされません）。
+バージョンやOS情報が1つのファイルにまとまります（自動送信はされません）。
+GitHubのIssueは誰でも読めます。貼る前に中身を見て、個人の情報や
+見せたくないフォルダ名がないか確認してください。
 
 ■ 4. 出力ファイルについて
 「出力フォルダを開く」ボタンで、解析結果が保存されたフォルダが開きます。
@@ -190,6 +193,22 @@ def _enable_windows_dpi_awareness():
             ctypes.windll.user32.SetProcessDPIAware()
         except Exception:
             pass
+
+
+def _open_path(path: Path) -> None:
+    """フォルダやファイルを、OSの標準の方法で開く。"""
+    if sys.platform == "win32":
+        os.startfile(str(path))
+    else:
+        subprocess.run(["open" if sys.platform == "darwin" else "xdg-open", str(path)], check=False)
+
+
+def _hide_home(text: str) -> str:
+    """ホームフォルダ（PCのユーザー名を含む）を ~ に置き換える。"""
+    home = str(Path.home())
+    for form in (home.replace("\\", "\\\\"), home, home.replace("\\", "/")):
+        text = text.replace(form, "~")
+    return text
 
 
 def _classify_error(exc: Exception) -> tuple[str, str]:
@@ -696,7 +715,8 @@ class App:
         lines.append("--- 実行ログ（画面に表示されている内容） ---")
         lines.append(self.log_text.get("1.0", "end"))
 
-        return "\n".join(lines)
+        # 公開の場所に貼られることがあるので、PCのユーザー名を含むパスは伏せる
+        return _hide_home("\n".join(lines))
 
     def _save_diagnostic_report(self):
         default_name = f"diagnostic_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
@@ -721,11 +741,11 @@ class App:
 
     def _open_output_folder(self):
         if self.last_result is not None and self.last_result.out_dir.exists():
-            os.startfile(str(self.last_result.out_dir))
+            _open_path(self.last_result.out_dir)
 
     def _open_candidate_file(self):
         if self.last_candidate_path is not None and self.last_candidate_path.exists():
-            os.startfile(str(self.last_candidate_path))
+            _open_path(self.last_candidate_path)
 
     def _on_close(self):
         save_settings(self.settings)

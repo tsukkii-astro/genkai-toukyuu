@@ -16,4 +16,7 @@ dist/
 # 作業用の残骸・個人の設定
 scratch_*
 gui_settings.json
+logs/
+outputs/**/log.txt
+diagnostic_report_*.txt
 __pycache__/
