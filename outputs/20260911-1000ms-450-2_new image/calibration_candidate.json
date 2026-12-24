@@ -1,0 +1,43 @@
+{
+  "conditions": {
+    "gain": 450.0,
+    "adcbits": 12,
+    "stackcnt": 15,
+    "exptime_s": 1.0,
+    "ccd_temp_c": 30.5
+  },
+  "values": {
+    "aperture_radius_px": 2.5,
+    "effective_gain_e_per_unit": 538.1188517677741,
+    "effective_gain_source": "EGAINSAV x K",
+    "isolation_factor": 2.0,
+    "background_box_size": 150,
+    "background_filter_size": 3,
+    "edge_correction_slope_per_px": -0.0005329461060951593,
+    "edge_correction_intercept": 1.0568186800337063,
+    "blend_factor": 2.0,
+    "ruwe_threshold": 1.4,
+    "saturation_candidate_peak_threshold": 0.85,
+    "saturation_peak_ratio_threshold": 0.85,
+    "fwhm_reference_px": 4.118771986577316,
+    "gaia_mag_limit": 19.0,
+    "color_term_a": 0.17176274970827426,
+    "color_term_a_err": 0.012104267736361758
+  },
+  "calibrated_on": "20260911-1000ms-450-2_new image.fits",
+  "review_status": "PENDING_HUMAN_REVIEW",
+  "n_safety_warnings": 0,
+  "warnings": [
+    "[info] IMAGETYP='Flat' であり 'Light' ではありません。SharpCap側のフレーム種別選択切り替え忘れの可能性があるため自動除外はしていません。WCS解: 成功（log odds=196.2）、8σ超の画素数=10647。",
+    "[warning] FORCE_RECALIBRATE: --force-recalibrateが指定されたため、既知の条件が見つかってもルックアップを使わず、フル較正パスを通します（意図的な再検証のためのオプション）。",
+    "[warning] [round1] 実効ゲインの較正手法間で3.0倍以上の不一致があります: {'EGAINSAV x K': 597.231143037204, '星間分散法': np.float64(0.04504426967890479)}。視野混雑度等の影響を要確認。",
+    "[warning] [round2] 実効ゲインの較正手法間で3.0倍以上の不一致があります: {'EGAINSAV x K': 538.1188517677741, '星間分散法': np.float64(4.5553642840586036e-05)}。視野混雑度等の影響を要確認。",
+    "[warning] 反復2回でもFWHM（変化率34.1%）またはaperture半径（変化率0.0%）が収束していません（暫定閾値10%）。ブートストラップ半径由来の低S/Nバイアスが残っている可能性があるため、診断プロットを確認し、必要ならさらに反復するか手動でレビューしてください。"
+  ],
+  "fit_summary": {
+    "m_zp": 21.127035429534697,
+    "reduced_chi2": 1.0757122421585565,
+    "limiting_mag_sn5": 15.61588834970657,
+    "n_fit_used": 4903
+  }
+}

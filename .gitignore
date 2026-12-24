@@ -1,0 +1,19 @@
+# 撮影データ・中間画像(大きい。元データは NextCloud の 観測データ_R200SS)
+data/
+*.fits
+*.fit
+*.npy
+
+# 再生成できる大きな出力
+outputs/**/stars.csv
+outputs/**/gaia_catalog_raw.csv
+outputs/scratch_*/
+
+# exe のビルド生成物
+build/
+dist/
+
+# 作業用の残骸・個人の設定
+scratch_*
+gui_settings.json
+__pycache__/

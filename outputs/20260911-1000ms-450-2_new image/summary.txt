@@ -1,0 +1,20 @@
+fits_file: 20260911-1000ms-450-2_new image.fits
+known_condition: True
+aperture_radius_px: 3.0
+effective_gain: 594.7626
+m_zp: 21.64443437281402
+m_zp_err: 0.018018455116415196
+color_term_a: 0.2999381201911138
+color_term_a_err: 0.017869806206039056
+sigma_local_e: 7.39798377608036
+sigma_local_e_err: 0.10461714667491918
+reduced_chi2: 1.0382125468081087
+color_ref: 1.103550910949707
+limiting_mag_sn5: 15.49247909573026
+limiting_mag_sn3: 16.07419470410714
+completeness_50: 15.769530442884365
+completeness_90: 13.060218948271217
+n_fit_used: 2830
+n_fit_total: 2923
+n_catalog: 26415
+warnings: ["[info] IMAGETYP='Flat' であり 'Light' ではありません。SharpCap側のフレーム種別選択切り替え忘れの可能性があるため自動除外はしていません。WCS解: 成功（log odds=196.2）、8σ超の画素数=10647。"]
