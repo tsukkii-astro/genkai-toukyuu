@@ -28,6 +28,41 @@ from photutils.aperture import ApertureStats, CircularAnnulus, CircularAperture
 from photometry import compute_adaptive_local_background
 
 
+# 較正ストアの effective_gain_e_per_unit が「スタック全体の合計電子数」への換算
+# であることを示す印。この印がない古い値は「1枚分」の換算（2026-12-24以前）。
+GAIN_BASIS_STACK_TOTAL = "stack_total"
+
+NORMALIZATION_ADU = 65535.0  # Sirilの正規化出力の分母（16bit）。実測K=65215とほぼ一致
+
+
+def total_gain_from_frame_ratio(e_per_adu: float, k_raw_per_stacked: float, stackcnt: int) -> float:
+    """
+    スタック画像の1単位を、全フレーム合計の電子数に換算する係数。
+
+    k_raw_per_stacked は「1枚あたりの平均フラックス(raw ADU) / スタック画像の
+    フラックス」なので、e_per_adu * K は1枚分の電子数にしかならない。S/N式の
+    ショットノイズ sqrt(S_e) には実際に集めた合計電子数が必要なため、STACKCNTを
+    掛ける。Kを実測しているので、平均・合計どちらのスタックでも同じ式でよい。
+    """
+    return float(e_per_adu) * float(k_raw_per_stacked) * int(stackcnt)
+
+
+def header_based_total_gain(header, stackcnt: int) -> float:
+    """Kを実測できないときの近似値（平均スタック・16bit正規化を仮定）。"""
+    e_per_adu = header.get("EGAINSAV")
+    if e_per_adu is None:
+        e_per_adu = header["CVF"] / 16.0  # CVFは12bit ADU基準、保存値は16bitシフト
+    return total_gain_from_frame_ratio(e_per_adu, NORMALIZATION_ADU, stackcnt)
+
+
+def stored_gain_to_total(values: dict, stackcnt: int) -> tuple[float, bool]:
+    """較正ストアの値を合計電子数の換算にする。戻り値: (実効ゲイン, 1枚分の古い値だったか)"""
+    gain = float(values["effective_gain_e_per_unit"])
+    if values.get("effective_gain_basis") == GAIN_BASIS_STACK_TOTAL:
+        return gain, False
+    return gain * int(stackcnt), True
+
+
 @dataclass
 class ApertureFluxResult:
     s_raw: np.ndarray  # 背景差引後のaperture合計（data units）

@@ -53,7 +53,14 @@ from completeness import evaluate_completeness
 from edge_calibration import fit_position_correction, PositionCorrection
 from fitting import fit_sn_vs_magnitude, find_limiting_magnitude, sn_model
 from forced_photometry_full import run_forced_photometry
-from gain_calibration import calibrate_effective_gain, measure_aperture_flux
+from gain_calibration import (
+    GAIN_BASIS_STACK_TOTAL,
+    calibrate_effective_gain,
+    header_based_total_gain,
+    measure_aperture_flux,
+    stored_gain_to_total,
+    total_gain_from_frame_ratio,
+)
 from photometry import (
     build_star_mask,
     estimate_centroid_offset,
@@ -119,7 +126,8 @@ def _default_calibration_values() -> dict:
     """未較正条件の場合に使う、仕様書記載の初期値（あくまで暫定・要正式較正）。"""
     return {
         "aperture_radius_px": 5.5,  # 4.1節の初期値レンジ（5〜6px）の中間値
-        "effective_gain_e_per_unit": None,  # 未較正時は較正できないため、CVF/STACKCNT近似のみ可能
+        "effective_gain_e_per_unit": None,  # 未較正時は画像ごとに導出する
+        "effective_gain_basis": GAIN_BASIS_STACK_TOTAL,
         "isolation_factor": 2.0,
         "background_box_size": 150,
         "background_filter_size": 3,
@@ -300,16 +308,19 @@ def run_pipeline(
                 valid_k = (flux_boot.s_raw > 0) & (per_star_mean > 0) & np.isfinite(per_star_mean)
                 if np.sum(valid_k) >= 5:
                     k_median = float(np.median(per_star_mean[valid_k] / flux_boot.s_raw[valid_k]))
-                    egainsav_gain = float(header["EGAINSAV"]) * k_median
-                    print(f"  [{label}][採用候補] EGAINSAV x K = {egainsav_gain:.4f} "
+                    egainsav_gain = total_gain_from_frame_ratio(
+                        float(header["EGAINSAV"]), k_median, conditions.stackcnt)
+                    print(f"  [{label}][採用候補] EGAINSAV x K x STACKCNT = {egainsav_gain:.4f} "
                           f"(EGAINSAV={header['EGAINSAV']}, K中央値={k_median:.2f}, "
+                          f"STACKCNT={conditions.stackcnt}, "
                           f"raw個別フレーム{len(raw_light_paths)}枚)")
                 if ptc_gain_result.fit_ok:
                     print(f"  [{label}][診断] サブフレームPTC法によるゲイン(raw単位): "
                           f"{ptc_gain_result.gain_raw_e_per_adu:.6f}")
                     if k_median is not None:
-                        print(f"  [{label}][診断] PTC法 x K = "
-                              f"{ptc_gain_result.gain_raw_e_per_adu * k_median:.4f}（比較用）")
+                        ptc_total = total_gain_from_frame_ratio(
+                            ptc_gain_result.gain_raw_e_per_adu, k_median, conditions.stackcnt)
+                        print(f"  [{label}][診断] PTC法 x K x STACKCNT = {ptc_total:.4f}（比較用）")
                 else:
                     print(f"  [{label}][診断] サブフレームPTC法: フィット不安定")
             except Exception as exc:
@@ -320,22 +331,22 @@ def run_pipeline(
 
         if egainsav_gain is not None and np.isfinite(egainsav_gain) and egainsav_gain > 0:
             eff_gain = egainsav_gain
-            method = "EGAINSAV x K"
+            method = "EGAINSAV x K x STACKCNT"
         elif cross_star_gain_result.fit_ok and cross_star_gain_result.effective_gain_e_per_adu > 0:
             eff_gain = cross_star_gain_result.effective_gain_e_per_adu
             method = "星間分散法"
             warn("warning", f"[{label}] 実効ゲインを星間分散法で決定しました。過去のデータでは視野"
                              "混雑度で不安定になった実績があるため、診断プロット・数値を必ず確認してください。")
         else:
-            eff_gain = header["CVF"] / header["STACKCNT"]
-            method = "CVF/STACKCNT近似（最終手段）"
-            warn("warning", f"[{label}] 実効ゲインを較正できず、CVF/STACKCNTの粗い近似値（{eff_gain:.5f}）を"
-                             "使います。結果の信頼性は低いです。")
+            eff_gain = header_based_total_gain(header, conditions.stackcnt)
+            method = "ヘッダー計算 EGAINSAV x 65535 x STACKCNT（最終手段）"
+            warn("warning", f"[{label}] 実効ゲインを画像から較正できず、ヘッダーから計算した近似値"
+                             f"（{eff_gain:.1f}）を使います。結果の信頼性は低いです。")
         print(f"  [{label}] -> 採用する実効ゲイン: {eff_gain:.4f}（{method}）")
 
         cand = {}
         if egainsav_gain and np.isfinite(egainsav_gain):
-            cand["EGAINSAV x K"] = egainsav_gain
+            cand["EGAINSAV x K x STACKCNT"] = egainsav_gain
         if cross_star_gain_result.fit_ok:
             cand["星間分散法"] = cross_star_gain_result.effective_gain_e_per_adu
         if len(cand) >= 2:
@@ -489,7 +500,11 @@ def run_pipeline(
     # known_conditionの場合はルックアップ値、そうでない場合は上のフル較正
     # ブロックで導出したeffective_gain（ローカル変数）をそのまま使う。
     if known_condition:
-        effective_gain = cal["effective_gain_e_per_unit"]
+        effective_gain, was_per_frame = stored_gain_to_total(cal, conditions.stackcnt)
+        if was_per_frame:
+            warn("warning", "較正ストアの実効ゲインが1枚分の値（effective_gain_basisの記載なし）だったため、"
+                            f"STACKCNT={conditions.stackcnt}倍して合計電子数の換算にしました。"
+                            "較正ストアの更新を推奨します。")
 
     print(f"\n全カタログ星（{len(gaia_table)}個）に forced photometry を実行中...")
     print(f"  使用するFWHM: {fwhm_median:.2f}px（annulus内径={3.0*fwhm_median:.2f}px, "
@@ -643,6 +658,7 @@ def run_pipeline(
             "values": {
                 "aperture_radius_px": aperture_radius_px,
                 "effective_gain_e_per_unit": effective_gain,
+                "effective_gain_basis": GAIN_BASIS_STACK_TOTAL,
                 "effective_gain_source": gain_method,
                 "isolation_factor": cal["isolation_factor"],
                 "background_box_size": cal["background_box_size"],

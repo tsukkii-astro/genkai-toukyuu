@@ -55,7 +55,7 @@ DARKS_DIR = RAW_SESSION_DIR / "darks"
 
 APERTURE_RADIUS_PX = 3.0
 ISOLATION_FACTOR = 2.0
-ADOPTED_EFFECTIVE_GAIN = 594.7626
+ADOPTED_EFFECTIVE_GAIN = 594.7626 * 15  # 1枚分の換算 × STACKCNT（2026-12-24修正）
 
 
 def load_or_fetch_catalog(header, out_dir: Path) -> Table:

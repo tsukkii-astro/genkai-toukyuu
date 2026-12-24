@@ -60,7 +60,7 @@ APERTURE_RADIUS_PX = 3.0
 # = EGAINSAV(0.00912) × K(65215.200, src/run_stage2b_ptc.py 2026-09-20実行)
 # ユーザー承認済み（2026-09-20）。次回晴天時の低密度視野での検証観測により
 # 見直す予定（5章参照）。
-ADOPTED_EFFECTIVE_GAIN = 594.7626
+ADOPTED_EFFECTIVE_GAIN = 594.7626 * 15  # 1枚分の換算 × STACKCNT（2026-12-24修正）
 ISOLATION_FACTOR = 2.0
 
 

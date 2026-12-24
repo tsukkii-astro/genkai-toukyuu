@@ -10,8 +10,9 @@
       },
       "values": {
         "aperture_radius_px": 3.0,
-        "effective_gain_e_per_unit": 594.7626,
-        "effective_gain_source": "EGAINSAV(0.00912) x K(raw/stacked flux ratio median=65215.2). 星間分散法・サブフレームPTC法は視野の混雑度により収束しなかったため代替。",
+        "effective_gain_e_per_unit": 8921.439,
+        "effective_gain_basis": "stack_total",
+        "effective_gain_source": "EGAINSAV(0.00912) x K(raw/stacked flux ratio median=65215.2) x STACKCNT(15)。2026-12-24修正：旧値594.7626は1枚分の換算だった。星間分散法・サブフレームPTC法は視野の混雑度により収束しなかったため代替。",
         "isolation_factor": 2.0,
         "background_box_size": 150,
         "background_filter_size": 3,

@@ -128,12 +128,13 @@ def main():
     print(f"  n={np.sum(valid_k)}, median={k_median:.3f}, mean={k_mean:.3f}, std={np.std(ratios):.3f}")
 
     egainsav = header.get("EGAINSAV")
-    effective_gain_egainsav = egainsav * k_median
+    stackcnt = int(header["STACKCNT"])  # Kは1枚分の換算なので、合計電子数にするため掛ける（2026-12-24修正）
+    effective_gain_egainsav = egainsav * k_median * stackcnt
     print(f"\n[stacked画像に使える実効ゲイン: EGAINSAV × K（採用候補）] = "
-          f"{egainsav} × {k_median:.3f} = {effective_gain_egainsav:.4f} e-/(正規化データ単位)")
+          f"{egainsav} × {k_median:.3f} × {stackcnt}枚 = {effective_gain_egainsav:.4f} e-/(正規化データ単位)")
 
     if ptc_result.fit_ok:
-        effective_gain_ptc = ptc_result.gain_raw_e_per_adu * k_median
+        effective_gain_ptc = ptc_result.gain_raw_e_per_adu * k_median * stackcnt
         print(f"[参考: gain_raw(PTCフィット、信頼性低) × K] = "
               f"{effective_gain_ptc:.6f} e-/(正規化データ単位)")
 
