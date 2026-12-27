@@ -77,6 +77,14 @@ from validation import InputValidationError, check_calibration_frame_dates, vali
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 OUTPUTS_DIR = PROJECT_ROOT / "outputs"
 
+
+def _show_path(path: Path) -> str:
+    """表示用のパス。プロジェクトの外（exeで実行したときなど）なら、そのままのパスを返す。"""
+    try:
+        return str(Path(path).relative_to(PROJECT_ROOT))
+    except ValueError:
+        return str(path)
+
 # --- 2.3節：安全装置の暫定しきい値（フェーズAの追加データが揃うまでの仮値） ---
 SAFETY_REDUCED_CHI2_RANGE = (0.5, 2.0)
 SAFETY_LIMITING_MAG_RANGE = (5.0, 22.0)  # S/N=5基準でのGバンド限界等級の妥当範囲（暫定）
@@ -644,7 +652,7 @@ def run_pipeline(
     with open(summary_path, "w", encoding="utf-8") as f:
         for k, v in summary.items():
             f.write(f"{k}: {v}\n")
-    print(f"\n-> 出力: {csv_out.relative_to(PROJECT_ROOT)}, {summary_path.relative_to(PROJECT_ROOT)}")
+    print(f"\n-> 出力: {_show_path(csv_out)}, {_show_path(summary_path)}")
 
     # --- 較正候補の保存（未知の条件・force_recalibrate時のみ） ---
     # calibration_store.jsonへは自動で反映しない。値の確認は必ず人間が行い、
@@ -685,7 +693,7 @@ def run_pipeline(
         }
         with open(candidate_path, "w", encoding="utf-8") as f:
             json.dump(candidate, f, ensure_ascii=False, indent=2)
-        print(f"-> 較正候補を保存（未承認、レビュー用）: {candidate_path.relative_to(PROJECT_ROOT)}")
+        print(f"-> 較正候補を保存（未承認、レビュー用）: {_show_path(candidate_path)}")
         if safety_count > 0:
             print(f"   [注意] このrunにはSAFETY警告が{safety_count}件あります。"
                   "承認前に必ず内容を確認してください。")

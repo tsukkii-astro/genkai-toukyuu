@@ -1,7 +1,9 @@
-# フェーズD：GUIのexe化ビルドスクリプト（Windows / PyInstaller）。
+﻿# フェーズD：GUIのexe化ビルドスクリプト（Windows / PyInstaller）。
 #
 # 使い方: プロジェクトルートで `.\build_exe.ps1` を実行する。
-# 生成物: dist\限界等級解析パイプライン.exe （onefile、コンソール非表示）
+# 準備: requirements.txt のライブラリと PyInstaller（python -m pip install pyinstaller）を入れておく。
+# 生成物: dist\genkai-toukyuu.exe （onefile、コンソール非表示）
+# 名前を英数字にしているのは、日本語だとWindows PowerShell 5.1で文字化けするため。
 #
 # 注意（仕様書2.4節）：
 # - calibration_store.json はこのexeに同梱しない。配布時は、共有フォルダ上の
@@ -22,10 +24,9 @@
 # 依存ライブラリを更新した場合は、必ず一度ビルド後のexeを
 # （スクリプト実行ではなくexeとして）実際に動かして確認すること。
 
-pip install --upgrade pyinstaller
-
-pyinstaller `
-    --name "限界等級解析パイプライン" `
+python -m PyInstaller `
+    --noconfirm `
+    --name genkai-toukyuu `
     --onefile `
     --noconsole `
     --paths src `
@@ -36,6 +37,7 @@ pyinstaller `
     src\gui.py
 
 Write-Host ""
-Write-Host "ビルド完了: dist\限界等級解析パイプライン.exe"
+if ($LASTEXITCODE -ne 0) { Write-Host "ビルド失敗"; exit 1 }
+Write-Host "ビルド完了: dist\genkai-toukyuu.exe"
 Write-Host "配布時は、このexeと同じフォルダにcalibration_store.jsonへのショートカット、"
 Write-Host "またはGUI初回起動時に共有フォルダ上のcalibration_store.jsonを「参照...」で指定してください。"

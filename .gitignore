@@ -12,6 +12,7 @@ outputs/scratch_*/
 # exe のビルド生成物
 build/
 dist/
+*.spec
 
 # 作業用の残骸・個人の設定
 scratch_*
