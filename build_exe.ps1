@@ -32,6 +32,8 @@ python -m PyInstaller `
     --paths src `
     --collect-all photutils `
     --collect-all astroquery `
+    --exclude-module IPython --exclude-module ipykernel --exclude-module ipywidgets `
+    --exclude-module jedi --exclude-module debugpy `
     --icon assets\app_icon.ico `
     --add-data "assets\app_icon.ico;." `
     src\gui.py

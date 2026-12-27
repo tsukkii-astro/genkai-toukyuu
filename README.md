@@ -8,6 +8,19 @@ AstroKIT の屋上望遠鏡(R200SS)とカメラ Apollo-M MAX の画像に合わ�
 
 ## 1. 準備(最初の1回だけ)
 
+### Windows でかんたんに使う(exe)
+
+Python を入れなくても使えます。
+
+1. このページの Releases から `genkai-toukyuu-(版)-windows.zip` をダウンロードして、**全部展開**する。
+2. 展開したフォルダの `genkai-toukyuu.exe` を開く。画面が出るまで1分ほどかかることがあります。
+3. [siril.org](https://siril.org/download/) から Siril を入れ、「2. 画像を用意する」に進む。
+
+- **Windows の警告**: 「WindowsによってPCが保護されました」と出ることがあります。作者の署名がないためです。このページからダウンロードしたものか確かめ、心配なときは開かずに、下の Python を使う方法にしてください。
+- **結果の場所**: exe と同じフォルダの `outputs` に保存します。書き込みできる場所(デスクトップやドキュメントなど)に置いてください。
+
+### Python で使う
+
 必要なもの:
 
 | もの | 使いみち |
@@ -16,7 +29,7 @@ AstroKIT の屋上望遠鏡(R200SS)とカメラ Apollo-M MAX の画像に合わ�
 | Siril 1.4 以上 | 撮った画像を補正して1枚に重ねる |
 | Astrometry.net のWebサイト | 画像に「空のどこか」の情報をつける |
 
-### Windows
+#### Windows
 
 1. [python.org](https://www.python.org/downloads/) から Python 3.13 を入れる。
 2. [siril.org](https://siril.org/download/) から Siril を入れる。
@@ -29,7 +42,7 @@ py -3.13 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-### Mac(未確認)
+#### Mac(未確認)
 
 Mac ではまだ動作を確かめていません。うまくいかないときは教えてください。
 
@@ -73,7 +86,7 @@ python3.13 -m venv .venv
 
 ## 3. 測る
 
-次のコマンドで画面が開きます。
+exe の人は `genkai-toukyuu.exe` を開きます。Python の人は、次のコマンドで画面が開きます。
 
 Windows:
 
@@ -105,7 +118,7 @@ Mac:
 |---|---|
 | `ADCBITS` のエラー | 12bit で撮っていない |
 | `NAXIS=3` のエラー | カラー用のスクリプトで重ねている |
-| Gaia への問い合わせに失敗 | ネット接続。しばらく待ってもう一度 |
+| Gaia への問い合わせに失敗 | ネット接続。Gaia 側の混雑も多い(`503` と出る)。時間をおいてもう一度 |
 | 「未検証条件」と出る | 保存済みの較正値がなく、画像ごとに測り直したという意味。今は必ず出る。異常ではない |
 | 「safety」の警告 | 結果をそのまま使わず、連絡する |
 

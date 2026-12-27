@@ -111,6 +111,28 @@ def _compute_tiles(header: fits.Header, safe_radius_deg: float):
         n += 1
 
 
+def _is_overloaded(exc: Exception) -> bool:
+    """Gaia側の混雑（HTTP 503）で断られたかどうか。"""
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    return status == 503 or "Error 503" in str(exc)
+
+
+def _run_query(gaia, query: str, use_async: bool):
+    """1タイル分を問い合わせる。戻り値: (結果の表, 次からも非同期を使うか)
+
+    同期の窓口は、Gaia側が混むと503で断られる（2026-12-27に確認）。同じときでも
+    非同期（順番待ち）の窓口は通ったので、503のときは非同期に切り替える。
+    """
+    if not use_async:
+        try:
+            return gaia.launch_job(query).get_results(), False
+        except OSError as exc:
+            if not _is_overloaded(exc):
+                raise
+            print("  Gaiaが混雑しているため、順番待ちの方式に切り替えます（少し時間がかかります）。")
+    return gaia.launch_job_async(query).get_results(), True
+
+
 def fetch_gaia_catalog(header: fits.Header, mag_limit: float = 19.0):
     """
     画像WCSの視野をカバーする範囲でGaia DR3を検索する。
@@ -133,6 +155,7 @@ def fetch_gaia_catalog(header: fits.Header, mag_limit: float = 19.0):
     tiles = _compute_tiles(header, SAFE_QUERY_RADIUS_DEG)
 
     tables = []
+    use_async = False
     for center_sky, radius in tiles:
         ra = center_sky.ra.deg
         dec = center_sky.dec.deg
@@ -147,8 +170,8 @@ def fetch_gaia_catalog(header: fits.Header, mag_limit: float = 19.0):
         AND phot_g_mean_mag < {mag_limit}
         """
         try:
-            job = Gaia.launch_job(query)
-            tables.append(job.get_results())
+            table, use_async = _run_query(Gaia, query, use_async)
+            tables.append(table)
         except OSError as exc:
             # requests/urllib3・Pythonの生のsocket例外はいずれもOSErrorの
             # サブクラス（ConnectionError, TimeoutError, socket.gaierror等）であり、
