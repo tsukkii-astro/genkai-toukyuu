@@ -1,0 +1,41 @@
+name: 不具合・質問
+description: うまく動かない、結果がおかしい、使い方がわからないとき
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ここに書いた内容は、誰でも読めます。名前、メールアドレス、見せたくないフォルダ名は書かないでください。
+  - type: textarea
+    id: what
+    attributes:
+      label: 何が起きましたか
+      description: したこと、出たメッセージ、期待していたことを書いてください。画面の写真があると助かります。
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: 使い方
+      options:
+        - exe(Windows)
+        - Python(Windows)
+        - Python(Mac)
+        - その他
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版
+      placeholder: v0.1.0
+  - type: input
+    id: gear
+    attributes:
+      label: 望遠鏡とカメラ
+      placeholder: R200SS と Apollo-M MAX
+  - type: textarea
+    id: report
+    attributes:
+      label: 診断レポート
+      description: 「診断レポートを保存」で作ったファイルの中身です。個人の情報がないか確かめてから貼ってください。
+      render: text
