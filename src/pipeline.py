@@ -52,7 +52,7 @@ from catalog import fetch_gaia_catalog
 from completeness import evaluate_completeness
 from edge_calibration import fit_position_correction, PositionCorrection
 from fitting import fit_sn_vs_magnitude, find_limiting_magnitude, sn_model
-from forced_photometry_full import run_forced_photometry
+from forced_photometry_full import NOISE_SCALE_MIN_POINTS, run_forced_photometry
 from gain_calibration import (
     GAIN_BASIS_STACK_TOTAL,
     calibrate_effective_gain,
@@ -525,6 +525,10 @@ def run_pipeline(
         saturation_threshold=cal["saturation_candidate_peak_threshold"],
     )
     stars = fp.table
+    print(f"  背景ノイズの実測/式: {fp.noise_scale:.2f}（星のない場所{fp.n_empty}点。星ごとのS/Nに反映）")
+    if fp.n_empty < NOISE_SCALE_MIN_POINTS:
+        warn("warning", f"星のない場所が{fp.n_empty}点しかなく、背景ノイズの実測ができませんでした。"
+                        "stars.csvのsnは大きめに出ている可能性があります（限界等級には影響しません）。")
 
     # --- 8章: Hot pixel（マスターダークが手に入る場合のみ） ---
     hot_pixel_flag = np.zeros(len(stars), dtype=bool)
@@ -636,6 +640,7 @@ def run_pipeline(
         "known_condition": known_condition,
         "aperture_radius_px": aperture_radius_px,
         "effective_gain": effective_gain,
+        "noise_scale": fp.noise_scale,
         "m_zp": fit.m_zp, "m_zp_err": fit.m_zp_err,
         "color_term_a": fit.a, "color_term_a_err": fit.a_err,
         "sigma_local_e": fit.sigma_local_e, "sigma_local_e_err": fit.sigma_local_e_err,

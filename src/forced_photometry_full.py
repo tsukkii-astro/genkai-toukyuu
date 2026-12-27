@@ -8,6 +8,7 @@
 - 8章で確定した位置補正（画像端でのflux捕捉率低下）をS_rawに適用
 - 5章の実効ゲインでS_eに変換し、S/N式（5章）でS/Nを計算
   （位置補正は信号とノイズに同じ倍率で掛かるので、S/Nは補正前の値で計算する）
+- 背景ノイズは、星のない場所を同じ測り方で測った実際のばらつきに合わせる（measure_noise_scale）
 - 8章の品質フラグ（重星・ブレンド、ruwe、飽和）を付与
 """
 
@@ -30,6 +31,58 @@ class ForcedPhotometryResult:
     table: Table
     n_pix: float
     n_bkg: float
+    noise_scale: float  # 背景ノイズの実測/式（測れないときは1.0）
+    n_empty: int  # noise_scaleを測った場所の数
+
+
+NOISE_SCALE_MIN_POINTS = 200
+
+
+def measure_noise_scale(
+    data_bkgsub: np.ndarray,
+    background_rms: np.ndarray,
+    x: np.ndarray,
+    y: np.ndarray,
+    aperture_radius_px: float,
+    fwhm_px: float,
+    r_in: float,
+    r_out: float,
+    n_points: int = 3000,
+) -> tuple[float, int]:
+    """
+    星のない場所での、aperture内合計のばらつきの「実測/式」を返す。
+
+    位置合わせの補間で隣どうしの画素が混ざると、画素1つのばらつきは小さくなるが、
+    aperture内の合計のばらつきはあまり減らない。画素のばらつきから計算する5章の式は
+    ノイズを小さく見積もるので、その分をここで測る。
+    カタログのどの星からも2×FWHM以上離れた場所を使う（2026-12-28、9/11の4回の撮影で、
+    くり返しのばらつきから出した値とほぼ同じになることを確認）。
+    戻り値: (倍率, 使った場所の数)。場所が足りないときは倍率1.0。
+    """
+    ny, nx = data_bkgsub.shape
+    margin = r_out + 10
+    if min(nx, ny) <= 2 * margin:
+        return 1.0, 0
+    rng = np.random.default_rng(0)
+    pts = rng.uniform([margin, margin], [nx - 1 - margin, ny - 1 - margin], (60000, 2))
+    star_dist, _ = cKDTree(np.column_stack([x, y])).query(pts)
+    pts = pts[star_dist > 2.0 * fwhm_px][:n_points]
+    n = len(pts)
+    if n < NOISE_SCALE_MIN_POINTS:
+        return 1.0, n
+
+    bkg = compute_adaptive_local_background(
+        data_bkgsub, background_rms, pts[:, 0], pts[:, 1], np.full(n, r_in), np.full(n, r_out),
+    )
+    n_pix = np.pi * aperture_radius_px**2
+    n_bkg = np.pi * (r_out**2 - r_in**2)
+    total = CircularAperture(pts, r=aperture_radius_px).do_photometry(data_bkgsub)[0]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        z = (total - n_pix * bkg.adaptive_bkg) / (bkg.local_std * np.sqrt(n_pix * (1 + n_pix / n_bkg)))
+    z = z[np.isfinite(z)]
+    if len(z) < NOISE_SCALE_MIN_POINTS:
+        return 1.0, len(z)
+    return float(1.4826 * np.median(np.abs(z - np.median(z)))), len(z)
 
 
 def run_forced_photometry(
@@ -83,11 +136,16 @@ def run_forced_photometry(
     s_e = s_raw_corrected * effective_gain
     sigma_local_e = ann_stats.std * effective_gain
 
+    noise_scale, n_empty = measure_noise_scale(
+        data_bkgsub, background_rms, x, y, aperture_radius_px, fwhm_px, r_in, r_out,
+    )
+
     with np.errstate(invalid="ignore", divide="ignore"):
         # 位置補正はノイズも同じ倍率で増やすので、S/Nは補正の前後で変わらない。
         # 補正後の信号を補正前のノイズで割ると、画像の端ほどS/Nが大きく出てしまう。
         s_e_measured = s_raw * effective_gain
-        denom = np.sqrt(np.abs(s_e_measured) + n_pix * sigma_local_e**2 * (1 + n_pix / n_bkg))
+        denom = np.sqrt(np.abs(s_e_measured)
+                        + noise_scale**2 * n_pix * sigma_local_e**2 * (1 + n_pix / n_bkg))
         sn = np.where(denom > 0, s_e_measured / denom, np.nan)
 
     # --- 8章: 品質管理フラグ ---
@@ -138,4 +196,5 @@ def run_forced_photometry(
     table["peak"] = peak
     table["peak_high_flag"] = peak_high_flag
 
-    return ForcedPhotometryResult(table=table, n_pix=n_pix, n_bkg=n_bkg)
+    return ForcedPhotometryResult(table=table, n_pix=n_pix, n_bkg=n_bkg,
+                                  noise_scale=noise_scale, n_empty=n_empty)
