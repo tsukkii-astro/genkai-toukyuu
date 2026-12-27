@@ -7,6 +7,7 @@
   （背景は4.2節の適応的ローカル/大域モデルを使用）
 - 8章で確定した位置補正（画像端でのflux捕捉率低下）をS_rawに適用
 - 5章の実効ゲインでS_eに変換し、S/N式（5章）でS/Nを計算
+  （位置補正は信号とノイズに同じ倍率で掛かるので、S/Nは補正前の値で計算する）
 - 8章の品質フラグ（重星・ブレンド、ruwe、飽和）を付与
 """
 
@@ -83,8 +84,11 @@ def run_forced_photometry(
     sigma_local_e = ann_stats.std * effective_gain
 
     with np.errstate(invalid="ignore", divide="ignore"):
-        denom = np.sqrt(np.abs(s_e) + n_pix * sigma_local_e**2 * (1 + n_pix / n_bkg))
-        sn = np.where(denom > 0, s_e / denom, np.nan)
+        # 位置補正はノイズも同じ倍率で増やすので、S/Nは補正の前後で変わらない。
+        # 補正後の信号を補正前のノイズで割ると、画像の端ほどS/Nが大きく出てしまう。
+        s_e_measured = s_raw * effective_gain
+        denom = np.sqrt(np.abs(s_e_measured) + n_pix * sigma_local_e**2 * (1 + n_pix / n_bkg))
+        sn = np.where(denom > 0, s_e_measured / denom, np.nan)
 
     # --- 8章: 品質管理フラグ ---
     # 重星・ブレンド：aperture半径のblend_factor倍以内に別のGaia天体
